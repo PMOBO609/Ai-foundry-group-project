@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Foundry – Tests</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; background: #0b0a1f; color: #eee; padding: 2rem; max-width: 900px; margin: auto; }
+    h1 { margin-bottom: 0.2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    td, th { padding: 0.5rem; border-bottom: 1px solid #333; text-align: left; vertical-align: top; }
+    .pass { color: #34d399; font-weight: bold; }
+    .fail { color: #fb7185; font-weight: bold; }
+    #summary { font-size: 1.3rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>AI Foundry – automated tests</h1>
+  <p>Open this page to run every test. Copy the results into the regression test log.</p>
+  <div id="summary"></div>
+  <table>
+    <thead><tr><th>ID</th><th>Test</th><th>Result</th></tr></thead>
+    <tbody id="results"></tbody>
+  </table>
+
+  <script src="js/data.js"></script>
+  <script src="js/logic.js"></script>
+  <script>
+    const tests = [];
+    function test(id, name, fn) { tests.push({ id: id, name: name, fn: fn }); }
+    function expect(actual, expected) {
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        throw new Error("expected " + JSON.stringify(expected) + " but got " + JSON.stringify(actual));
+      }
+    }
+
+    const engineer = USERS[2];      // Muhtasib (engineer)
+    const otherEngineer = USERS[3]; // Sayed (engineer)
+    const dpm = USERS[4];           // Muzahidur (DPM)
+    const requester = USERS[0];     // Abir (requester)
+
+    test("TC-01", "Best possible scores give priority 100", function () {
+      expect(calculatePriority({ strategic: 5, benefit: 5, complexity: 1, resource: 1, speed: 5 }, DEFAULT_WEIGHTS), 100);
+    });
+    test("TC-02", "Worst possible scores give priority 0", function () {
+      expect(calculatePriority({ strategic: 1, benefit: 1, complexity: 5, resource: 5, speed: 1 }, DEFAULT_WEIGHTS), 0);
+    });
+    test("TC-03", "Higher complexity gives a lower priority", function () {
+      const easy = calculatePriority({ strategic: 3, benefit: 3, complexity: 1, resource: 3, speed: 3 }, DEFAULT_WEIGHTS);
+      const hard = calculatePriority({ strategic: 3, benefit: 3, complexity: 5, resource: 3, speed: 3 }, DEFAULT_WEIGHTS);
+      expect(easy > hard, true);
+    });
+    test("TC-04", "No scores means no priority", function () {
+      expect(calculatePriority(null, DEFAULT_WEIGHTS), null);
+    });
+    test("TC-05", "Changing the weights changes the priority", function () {
+      const s = { strategic: 5, benefit: 1, complexity: 3, resource: 3, speed: 3 };
+      const a = calculatePriority(s, DEFAULT_WEIGHTS);
+      const b = calculatePriority(s, { strategic: 100, benefit: 0, complexity: 0, resource: 0, speed: 0 });
+      expect(a !== b, true);
+    });
+    test("TC-06", "Spreadsheet words suggest 'Spreadsheet replacement'", function () {
+      expect(suggestCategory("We keep it all in an Excel spreadsheet").category, "Spreadsheet replacement");
+    });
+    test("TC-07", "Dashboard words suggest 'Reporting improvement'", function () {
+      expect(suggestCategory("We need a dashboard with KPI figures").category, "Reporting improvement");
+    });
+    test("TC-08", "An empty form shows all the errors", function () {
+      const errors = checkRequestForm({ title: "", description: "", area: "", hours: "", personalData: "" });
+      expect(Object.keys(errors).sort(), ["area", "description", "personalData", "title"]);
+    });
+    test("TC-09", "A complete form has no errors", function () {
+      const errors = checkRequestForm({ title: "Automate reminders", description: "We send reminder emails by hand every week.", area: "Finance", hours: "10", personalData: "Internal only" });
+      expect(Object.keys(errors).length, 0);
+    });
+    test("TC-10", "A requester only sees their own requests", function () {
+      const list = visibleOpportunities(requester, makeStartingData().opportunities);
+      expect(list.every(function (o) { return o.requester === requester.id; }), true);
+    });
+    test("TC-11", "Staff see every request", function () {
+      const all = makeStartingData().opportunities;
+      expect(visibleOpportunities(dpm, all).length, all.length);
+    });
+    test("TC-12", "A requester cannot move any opportunity", function () {
+      expect(nextStages(requester, { stage: "Submitted", engineer: null, scores: null }), []);
+    });
+    test("TC-13", "DPM cannot accept to backlog before scoring", function () {
+      expect(canMove(dpm, { stage: "Triage", scores: null }, "Backlog"), false);
+    });
+    test("TC-14", "DPM can accept a scored request to the backlog", function () {
+      expect(canMove(dpm, { stage: "Triage", scores: { strategic: 3, benefit: 3, complexity: 3, resource: 3, speed: 3 } }, "Backlog"), true);
+    });
+    test("TC-15", "An engineer can move their own work forward", function () {
+      expect(canMove(engineer, { stage: "Discovery", engineer: engineer.id }, "In delivery"), true);
+    });
+    test("TC-16", "An engineer cannot move someone else's work", function () {
+      expect(canMove(otherEngineer, { stage: "Discovery", engineer: engineer.id }, "In delivery"), false);
+    });
+    test("TC-17", "Benefits add up by type and by estimated/realised", function () {
+      const sums = addUpBenefits([
+        { type: "Efficiency", kind: "Realised", hours: 100, pounds: 0 },
+        { type: "Efficiency", kind: "Estimated", hours: 50, pounds: 0 },
+        { type: "Financial", kind: "Realised", hours: 0, pounds: 2000 }
+      ]);
+      expect([sums.byType.Efficiency.hoursRealised, sums.byType.Efficiency.hoursEstimated, sums.total.poundsRealised], [100, 50, 2000]);
+    });
+    test("TC-18", "Typed HTML is made safe (no script injection)", function () {
+      expect(escapeHtml('<img src=x onerror="alert(1)">'), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    });
+    test("TC-19", "CSV export puts commas inside quotes", function () {
+      expect(makeCsv([{ a: "x, y", b: 2 }]), 'a,b\n"x, y",2');
+    });
+    test("TC-20", "Starting data gives every request a reference like AIF-0001", function () {
+      expect(makeStartingData().opportunities.every(function (o) { return /^AIF-\d{4}$/.test(o.ref); }), true);
+    });
+
+    let passed = 0;
+    const rows = tests.map(function (t) {
+      let result = '<span class="pass">PASS</span>';
+      try { t.fn(); passed++; } catch (e) { result = '<span class="fail">FAIL</span> ' + escapeHtml(e.message); }
+      return "<tr><td>" + t.id + "</td><td>" + t.name + "</td><td>" + result + "</td></tr>";
+    });
+    document.getElementById("results").innerHTML = rows.join("");
+    document.getElementById("summary").innerHTML = (passed === tests.length ? '<span class="pass">' : '<span class="fail">') + passed + " of " + tests.length + " tests passed</span> · run on " + new Date().toLocaleString("en-GB");
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Foundry – Digital Front Door</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- moving colour blobs in the background -->
+  <div class="aurora" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  </div>
+  <div id="cursorGlow" aria-hidden="true"></div>
+
+  <!-- ============ LOGIN SCREEN ============ -->
+  <div id="loginScreen" class="login">
+    <div class="login-left">
+      <canvas id="coreCanvas" aria-hidden="true"></canvas>
+      <div class="login-text">
+        <p class="kicker">LSBU Digital · AI Foundry</p>
+        <h1 class="big-title">
+          <span class="word">Discover.</span>
+          <span class="word">Deliver.</span>
+          <span class="word shimmer">Measure.</span>
+        </h1>
+        <p class="lead">One front door for every idea to automate. Triaged fairly, tracked openly, measured in hours and pounds saved.</p>
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="logo-row">
+        <div class="cube" aria-hidden="true">
+          <i class="f1">AF</i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6">AF</i>
+        </div>
+        <div>
+          <strong>AI Foundry</strong>
+          <small>Digital Front Door</small>
+        </div>
+      </div>
+      <h2>Sign in</h2>
+      <p class="muted">In the real service staff would use their university Microsoft account. This prototype uses test accounts.</p>
+
+      <form id="loginForm" novalidate>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <p id="loginError" class="error" role="alert"></p>
+        <button class="btn primary full" type="submit">Sign in</button>
+      </form>
+
+      <p class="accounts-title">Or pick a test account <span class="muted">(password Password1!)</span></p>
+      <div id="accountList" class="accounts"></div>
+    </div>
+  </div>
+
+  <!-- ============ MAIN APP ============ -->
+  <div id="appScreen" class="app" hidden>
+    <aside class="sidebar">
+      <div class="logo-row">
+        <div class="cube small" aria-hidden="true">
+          <i class="f1">AF</i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6">AF</i>
+        </div>
+        <div>
+          <strong>AI Foundry</strong>
+          <small>Digital Front Door</small>
+        </div>
+      </div>
+      <nav id="nav" aria-label="Main menu"></nav>
+      <div class="me">
+        <div class="avatar" id="myAvatar"></div>
+        <div>
+          <strong id="myName"></strong>
+          <small id="myRole"></small>
+        </div>
+      </div>
+      <div class="side-buttons">
+        <button class="btn ghost small" id="logoutBtn">Sign out</button>
+        <button class="btn ghost small" id="resetBtn">Reset data</button>
+      </div>
+    </aside>
+
+    <main id="view" class="view"></main>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+
+  <!-- plain script files, loaded in order -->
+  <script src="js/data.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
